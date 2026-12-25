@@ -359,8 +359,17 @@ html, body {
 .center-title.show { opacity: 1; }
 #gift-wrap {
   position: absolute; inset: 0; z-index: 20;
-  display: flex; align-items: center; justify-content: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px;
   padding: 0 24px;
+}
+.gift-dedication {
+  font-family: "Great Vibes", "Brush Script MT", cursive;
+  font-size: clamp(26px, 6.5vw, 44px);
+  color: #ffe9c2;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 14px rgba(255, 214, 150, 0.6), 0 0 36px rgba(255, 180, 110, 0.32);
+  opacity: 0.92;
 }
 #gift-btn {
   font: inherit; font-size: 19px; font-weight: 600; letter-spacing: 0.14em;
@@ -389,6 +398,7 @@ html, body {
     <div class="vignette" aria-hidden="true"></div>
 
     <div id="gift-wrap">
+      <div class="gift-dedication">only for lesi</div>
       <button id="gift-btn" type="button">🎄 拆开礼物</button>
     </div>
 
@@ -22466,9 +22476,109 @@ html, body {
         controls.update();
         renderer.render(scene, camera);
       }
+      var _NOTE = { C4: 60, D4: 62, E4: 64, F4: 65, G4: 67, A4: 69, B4: 71, C5: 72 };
+      var _JINGLE = [
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 2],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 2],
+        ["E4", 1],
+        ["G4", 1],
+        ["C4", 1],
+        ["D4", 1],
+        ["E4", 4],
+        ["F4", 1],
+        ["F4", 1],
+        ["F4", 1],
+        ["F4", 1],
+        ["F4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["D4", 1],
+        ["D4", 1],
+        ["E4", 1],
+        ["D4", 2],
+        ["G4", 2],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 2],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 2],
+        ["E4", 1],
+        ["G4", 1],
+        ["C4", 1],
+        ["D4", 1],
+        ["E4", 4],
+        ["F4", 1],
+        ["F4", 1],
+        ["F4", 1],
+        ["F4", 1],
+        ["F4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["E4", 1],
+        ["G4", 1],
+        ["G4", 1],
+        ["F4", 1],
+        ["D4", 1],
+        ["C4", 4]
+      ];
+      var _BEAT = 0.26;
+      var _ac = null;
+      var _musicTimer = null;
+      function _freq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+      function _bell(freq, start, dur) {
+        const o1 = _ac.createOscillator();
+        o1.type = "triangle";
+        o1.frequency.value = freq;
+        const g1 = _ac.createGain();
+        g1.gain.setValueAtTime(0, start);
+        g1.gain.linearRampToValueAtTime(0.16, start + 0.015);
+        g1.gain.exponentialRampToValueAtTime(1e-3, start + dur);
+        o1.connect(g1).connect(_ac.destination);
+        o1.start(start);
+        o1.stop(start + dur);
+        const o2 = _ac.createOscillator();
+        o2.type = "sine";
+        o2.frequency.value = freq * 4;
+        const g2 = _ac.createGain();
+        g2.gain.setValueAtTime(0, start);
+        g2.gain.linearRampToValueAtTime(0.045, start + 6e-3);
+        g2.gain.exponentialRampToValueAtTime(1e-4, start + dur * 0.55);
+        o2.connect(g2).connect(_ac.destination);
+        o2.start(start);
+        o2.stop(start + dur * 0.55);
+      }
+      function _playJingle(t0) {
+        let t = t0;
+        for (const [n, b] of _JINGLE) {
+          _bell(_freq(_NOTE[n]), t, b * _BEAT * 1.1);
+          t += b * _BEAT;
+        }
+        return t - t0;
+      }
+      function startMusic() {
+        if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)();
+        if (_ac.state === "suspended") _ac.resume();
+        const total = _playJingle(_ac.currentTime + 0.05);
+        if (_musicTimer) clearInterval(_musicTimer);
+        _musicTimer = setInterval(() => {
+          if (_ac.state === "running") _playJingle(_ac.currentTime + 0.05);
+        }, (total + 1.2) * 1e3);
+      }
       window.openGift = function() {
         if (giftOpened) return;
         giftOpened = true;
+        startMusic();
         const wrap = document.getElementById("gift-wrap");
         if (wrap) wrap.classList.add("hide");
         setTimeout(() => {
